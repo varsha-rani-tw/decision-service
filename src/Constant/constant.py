@@ -1,0 +1,4 @@
+class Constant:
+
+    MINIMUM_CIBIL_SCORE = 650
+    LOAN_TENURE_MONTHS = 48

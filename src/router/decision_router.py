@@ -25,8 +25,10 @@ async def simulate_loan_status(
     decision_service: DecisionService = Depends(Provide[Container.decision_service])
 ):
     application_dict = application_data.model_dump()
-    final_application_data = decision_service.make_decision(application_dict)
-    return final_application_data
+
+    logger.info(f"Start Calculating Loan Application Status for this application_id : {application_dict.get("application_id")}")
+    decision_service.make_decision(application_dict)
+    
 
 
 

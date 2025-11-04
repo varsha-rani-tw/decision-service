@@ -1,7 +1,9 @@
+import logging
 from typing import Optional
 from .base_rule import DecisionRule
 from src.Constant.constant import Constant
 
+logger = logging.getLogger(__name__)
 
 class ManualReviewRule(DecisionRule):
 
@@ -10,6 +12,10 @@ class ManualReviewRule(DecisionRule):
         cibil_score = application_data.get("cibil_score")
         monthly_income = application_data.get("monthly_income_inr")
         loan_amount = application_data.get("loan_amount_inr")
+
+        logger.info(
+            f"Start Evaluating Loan Application Status for ManualReviewRule for application_id : "
+            f"{application_data.get("application_id")}")
 
         if any(x is None for x in [cibil_score, monthly_income, loan_amount]):
             return None

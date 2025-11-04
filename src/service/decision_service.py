@@ -1,14 +1,18 @@
-from typing import List, Dict
+from typing import List, Dict, Optional
+import logging
 from .rules.base_rule import DecisionRule
 from .rules.high_risk_rule import HighRiskRejectionRule
 from .rules.pre_approval_rule import PreApprovalRule
 from .rules.manual_review_rule import ManualReviewRule
+from ..client.loan_application_client import LoanAllpicationClient
+
+logger = logging.getLogger(__name__)
 
 
 class DecisionService:
 
 
-    def __init__(self, rules: List[DecisionRule] = None):
+    def __init__(self, rules: List[DecisionRule] = None, api_client: Optional[LoanAllpicationClient] = None):
 
         if rules is None:
 
@@ -20,7 +24,9 @@ class DecisionService:
         else:
             self.rules = rules
 
-    def make_decision(self, application_data: dict) -> Dict[str, str]:
+        self.api_client = api_client
+
+    def make_decision(self, application_data: dict):
 
         application_id = application_data.get("application_id")
         cibil_score = application_data.get("cibil_score")
@@ -33,21 +39,31 @@ class DecisionService:
                     "application_id": application_id,
                     "status": decision,
                     "cibil_score": cibil_score,
-                    "rule_applied": rule.get_rule_name()
                 }
-                print(f"Decision made: {rule.get_rule_name()} -> {decision} "
-                      f"for application {application_id}")
+                logger.info(f"Decision made: {rule.get_rule_name()} -> {decision} "
+                           f"for application {application_id}")
+
+                if self.api_client:
+                    try:
+                        self.api_client.update_application_status(result)
+                    except Exception as e:
+                        logger.warning(f"Failed to update application status via API: {str(e)}")
+
                 return result
 
         result = {
             "application_id": application_id,
             "status": "MANUAL_REVIEW",
             "cibil_score": cibil_score,
-            "rule_applied": "DefaultFallback"
         }
-        print(f"Warning: No rule applied for application {application_id}, "
-              f"defaulting to MANUAL_REVIEW")
-        return result
+        logger.warning(f"No rule applied for application {application_id}, "
+                      f"defaulting to MANUAL_REVIEW")
+
+        if self.api_client:
+            try:
+                self.api_client.update_application_status(result)
+            except Exception as e:
+                logger.warning(f"Failed to update application status via API: {str(e)}")
 
     def add_rule(self, rule: DecisionRule):
             self.rules.append(rule)
